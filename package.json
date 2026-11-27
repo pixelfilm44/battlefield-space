@@ -1,0 +1,15 @@
+{
+  "name": "battlefield-space",
+  "version": "1.0.0",
+  "description": "Neon sci-fi hidden-rank strategy game for two players online",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
