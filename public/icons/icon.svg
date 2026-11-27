@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- BattleField Space app icon: a cyan unit fires a laser that blasts a hidden magenta unit. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#2a0c55"/>
+      <stop offset="0.55" stop-color="#0d0426"/>
+      <stop offset="1" stop-color="#04010d"/>
+    </radialGradient>
+    <radialGradient id="blast" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.3" stop-color="#ffe14d"/>
+      <stop offset="0.65" stop-color="#ff8a00" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff2bd6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="enemyFill" cx="35%" cy="25%" r="90%">
+      <stop offset="0" stop-color="#ff2bd6" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff2bd6" stop-opacity="0.08"/>
+    </radialGradient>
+    <radialGradient id="meFill" cx="35%" cy="25%" r="90%">
+      <stop offset="0" stop-color="#00f0ff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#00f0ff" stop-opacity="0.08"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- perspective grid floor -->
+  <g stroke="#ff2bd6" stroke-opacity="0.28" stroke-width="3">
+    <path d="M0 400 H512 M0 436 H512 M0 478 H512"/>
+    <path d="M256 360 L256 512 M196 360 L120 512 M316 360 L392 512 M136 360 L-10 512 M376 360 L522 512"/>
+  </g>
+
+  <!-- hidden enemy unit (magenta), upper right -->
+  <g>
+    <rect x="236" y="92" width="190" height="190" rx="40" fill="none" stroke="#ff2bd6" stroke-opacity="0.18" stroke-width="40"/>
+    <rect x="236" y="92" width="190" height="190" rx="40" fill="none" stroke="#ff2bd6" stroke-opacity="0.35" stroke-width="22"/>
+    <rect x="236" y="92" width="190" height="190" rx="40" fill="url(#enemyFill)" stroke="#ff2bd6" stroke-width="11"/>
+    <rect x="236" y="92" width="190" height="190" rx="40" fill="none" stroke="#ffd6f6" stroke-width="3"/>
+    <polygon points="331,140 378,187 331,234 284,187" fill="#ff2bd6" fill-opacity="0.35" stroke="#ffd6f6" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- friendly unit (cyan), lower left, with rank chevrons -->
+  <g>
+    <rect x="76" y="300" width="140" height="140" rx="30" fill="none" stroke="#00f0ff" stroke-opacity="0.18" stroke-width="34"/>
+    <rect x="76" y="300" width="140" height="140" rx="30" fill="url(#meFill)" stroke="#00f0ff" stroke-width="10"/>
+    <rect x="76" y="300" width="140" height="140" rx="30" fill="none" stroke="#d9fdff" stroke-width="3"/>
+    <g fill="none" stroke="#e9ffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M116 352 L146 330 L176 352"/>
+      <path d="M116 380 L146 358 L176 380"/>
+      <path d="M116 408 L146 386 L176 408"/>
+    </g>
+  </g>
+
+  <!-- laser beam from the cyan unit to the enemy -->
+  <g stroke-linecap="round">
+    <line x1="196" y1="320" x2="272" y2="244" stroke="#00f0ff" stroke-opacity="0.15" stroke-width="56"/>
+    <line x1="196" y1="320" x2="272" y2="244" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="30"/>
+    <line x1="196" y1="320" x2="272" y2="244" stroke="#00f0ff" stroke-width="15"/>
+    <line x1="196" y1="320" x2="272" y2="244" stroke="#ffffff" stroke-width="6"/>
+  </g>
+
+  <!-- impact blast on the enemy's corner -->
+  <circle cx="268" cy="248" r="92" fill="url(#blast)"/>
+  <polygon fill="#ffe14d"
+    points="268,170 283,222 334,208 296,246 344,276 288,272 290,326 266,280 236,322 244,268 192,262 240,240 214,196 260,222"/>
+  <polygon fill="#ffffff"
+    points="268,204 277,232 304,226 284,248 308,264 278,262 278,290 264,266 248,288 252,260 226,256 252,244 238,220 262,234"/>
+
+  <!-- sparks -->
+  <g stroke="#ffe14d" stroke-width="6" stroke-linecap="round">
+    <line x1="350" y1="300" x2="374" y2="320"/>
+    <line x1="200" y1="196" x2="182" y2="176"/>
+    <line x1="318" y1="338" x2="326" y2="364"/>
+    <line x1="352" y1="232" x2="380" y2="228"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="386" cy="330" r="5"/>
+    <circle cx="172" cy="166" r="4"/>
+    <circle cx="396" cy="226" r="4"/>
+  </g>
+</svg>
