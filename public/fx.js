@@ -421,11 +421,272 @@ const FX = (() => {
     return done(800);
   }
 
-  const LASERS = { beam, bolts, helix, rail, lightning };
-  const BOOMS = { burst, shockwave, shatter, implode, disintegrate, nova };
+
+  // ---------- more weapons ----------
+  function needle(a, b, color) { // Spy: near-silent dart with afterimages
+    return new Promise(res => {
+      const travel = 0.09; let hit = false;
+      add({ dur: 0.5, draw() {
+        const t = this.t, k = Math.min(1, t / travel);
+        const al = t > travel ? Math.max(0, 1 - (t - travel) / 0.4) : 1;
+        const head = lerp(a, b, k);
+        line(lerp(a, b, Math.max(0, k - 0.25)), head, '#ffffff', cs() * 0.02, al);
+        line(a, head, color, cs() * 0.008, al * 0.45);
+        for (let i = 1; i <= 4; i++) { const g = lerp(a, b, Math.max(0, k - i * 0.12)); glow(g.x, g.y, cs() * 0.05, color, al * (0.5 - i * 0.1)); }
+        if (k >= 1) { if (!hit) { hit = true; res(); } glow(b.x, b.y, cs() * 0.18, color, al); }
+      } });
+    });
+  }
+
+  function twin(a, b, color) { // Sergeant: two parallel beams
+    return new Promise(res => {
+      const ext = 0.1, hold = 0.3, fade = 0.2; let hit = false;
+      const d = dist(a, b), nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d, o = cs() * 0.13;
+      add({ dur: ext + hold + fade, draw() {
+        const t = this.t, k = Math.min(1, t / ext);
+        const al = t > ext + hold ? 1 - (t - ext - hold) / fade : 1;
+        for (const sgn of [-1, 1]) {
+          const flick = Math.sin(t * 90 + sgn * 1.5) > -0.3 ? 1 : 0.35;
+          const a2 = { x: a.x + nx * o * sgn, y: a.y + ny * o * sgn }, b2 = { x: b.x + nx * o * 0.3 * sgn, y: b.y + ny * o * 0.3 * sgn };
+          line(a2, lerp(a2, b2, k), color, cs() * 0.05, al * flick);
+          glow(a2.x, a2.y, cs() * 0.18, color, al);
+        }
+        if (k >= 1) { if (!hit) { hit = true; res(); } glow(b.x, b.y, cs() * 0.45 * rand(0.8, 1.1), color, al); }
+      } });
+    });
+  }
+
+  function spread(a, b, color) { // Lieutenant: scatter blaster
+    return new Promise(res => {
+      const n = 5, travel = 0.16, d = dist(a, b), nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
+      const ends = Array.from({ length: n }, (_, i) => { const off = (i - 2) * cs() * 0.22; return { x: b.x + nx * off, y: b.y + ny * off }; });
+      const done = [];
+      add({ dur: travel + 0.25, draw() {
+        const k = Math.min(1, this.t / travel);
+        glow(a.x, a.y, cs() * 0.4 * (1 - k * 0.7), color, 1 - k * 0.5);
+        ends.forEach((e, i) => {
+          if (k < 1) {
+            const h = lerp(a, e, k), tl = lerp(a, e, Math.max(0, k - 0.18));
+            line(tl, h, i === 2 ? '#ffffff' : color, cs() * 0.04, 1);
+          } else if (!done[i]) {
+            done[i] = true;
+            emit(e.x, e.y, { n: 8, color: [color, '#ffffff'], min: 60, max: 220, life: [0.2, 0.4] });
+            if (i === 2) res();
+          }
+        });
+      } });
+    });
+  }
+
+  function plasma(a, b, color) { // Major: slow plasma orb
+    return new Promise(res => {
+      const charge = 0.25, travel = 0.38; let hit = false;
+      add({ dur: charge + travel + 0.05, draw() {
+        const t = this.t;
+        if (t < charge) { const k = t / charge; glow(a.x, a.y, cs() * (0.1 + 0.3 * k), color, 0.6 + 0.4 * k); ring(a.x, a.y, cs() * 0.35 * k, '#ffffff', 1.5, k); return; }
+        const k = Math.min(1, (t - charge) / travel), e = k * k * (3 - 2 * k);
+        const p = lerp(a, b, e), wob = Math.sin(t * 40) * cs() * 0.03;
+        glow(p.x + wob, p.y - wob, cs() * 0.42, color, 1);
+        glow(p.x, p.y, cs() * 0.18, '#ffffff', 1);
+        if (Math.random() < 0.9) pool.push({ x: p.x, y: p.y, vx: rand(-40, 40), vy: rand(-40, 40), life: 0.35, max: 0.35, size: 2, color, kind: 'dot', drag: 2, g: 0, rot: 0, vr: 0, delay: 0 });
+        if (k >= 1 && !hit) { hit = true; res(); }
+      } });
+    });
+  }
+
+  function orbital(a, b, color) { // Marshal: orbital lance from above
+    return new Promise(res => {
+      const lock = 0.45, strike = 0.45; let hit = false;
+      add({ dur: lock + strike, draw() {
+        const t = this.t;
+        if (t < lock) {
+          const k = t / lock;
+          line(a, { x: a.x, y: -10 }, color, cs() * 0.03, 1 - k); // uplink
+          ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(k * 3);
+          const R = cs() * (0.9 - 0.5 * k);
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+          for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(R * 0.6, 0); ctx.lineTo(R * 1.25, 0); ctx.stroke(); }
+          ctx.restore(); ctx.globalAlpha = 1;
+          return;
+        }
+        if (!hit) { hit = true; res(); shake = Math.max(shake, 10); }
+        const k = (t - lock) / strike, al = 1 - k;
+        line({ x: b.x, y: -20 }, b, color, cs() * 0.35 * al + 2, al);
+        line({ x: b.x, y: -20 }, b, '#ffffff', cs() * 0.08 * al + 1, al);
+        glow(b.x, b.y, cs() * 1.1 * al, color, al);
+      } });
+    });
+  }
+
+  function cloaked(a, b, color) { // a hidden attacker: shimmering, unidentifiable shot
+    return new Promise(res => {
+      const dur = 0.55; let hit = false;
+      add({ dur, draw() {
+        const t = this.t, k = Math.min(1, t / 0.15), al = t > 0.35 ? 1 - (t - 0.35) / 0.2 : 1;
+        const segs = 12;
+        for (let i = 0; i < segs; i++) {
+          if (Math.random() < 0.35) continue;
+          const s0 = (i / segs) * k, s1 = ((i + 1) / segs) * k;
+          line(lerp(a, b, s0), lerp(a, b, s1), Math.random() < 0.5 ? color : '#cfd8ff', cs() * rand(0.02, 0.06), al * rand(0.4, 0.9));
+        }
+        if (k >= 1) { if (!hit) { hit = true; res(); } glow(b.x, b.y, cs() * 0.35, '#cfd8ff', al); }
+      } });
+    });
+  }
+
+  // ---------- more explosions ----------
+  function vortex(p, color) { // Major
+    return new Promise(res => {
+      let popped = false;
+      add({ dur: 1.0, draw() {
+        const t = this.t;
+        if (t < 0.4) {
+          const k = t / 0.4;
+          for (let arm = 0; arm < 4; arm++) {
+            const pts = [];
+            for (let i = 0; i <= 14; i++) {
+              const f = i / 14, ang = arm * Math.PI / 2 + f * 4 + k * 8, R = cs() * 1.1 * (1 - k) * f + cs() * 0.05;
+              pts.push({ x: p.x + Math.cos(ang) * R, y: p.y + Math.sin(ang) * R });
+            }
+            glowPath(pts, arm % 2 ? '#ffffff' : color, 1.8, 0.4 + k * 0.6);
+          }
+        } else {
+          if (!popped) { popped = true; emit(p.x, p.y, { n: 55, color: PAL(color), min: 120, max: 480, life: [0.3, 0.8] }); }
+          const k = (t - 0.4) / 0.6;
+          ring(p.x, p.y, cs() * (0.2 + 1.8 * k), color, 2.5, 1 - k);
+          glow(p.x, p.y, cs() * (0.5 + k), '#ffffff', (1 - k) * 0.8);
+        }
+      } });
+      setTimeout(res, 950);
+    });
+  }
+
+  function chain(p, color) { // Colonel: chain of detonations
+    const offs = [[0, 0], [0.4, -0.3], [-0.35, 0.25], [0.25, 0.4], [-0.3, -0.35]];
+    offs.forEach(([ox, oy], i) => setTimeout(() => {
+      const q = { x: p.x + ox * cs(), y: p.y + oy * cs() };
+      flash(q, i % 2 ? '#ffe14d' : color, 0.15, 0.7, 0.25);
+      emit(q.x, q.y, { n: 18, color: PAL(color), min: 80, max: 300, life: [0.25, 0.55] });
+      if (i) Sound.pop();
+    }, i * 110));
+    return done(950);
+  }
+
+  function supernova(p, color) { // General
+    flash(p, '#ffffff', 0.4, 2.2, 0.45);
+    add({ dur: 0.9, draw() {
+      const k = this.t / 0.9;
+      ring(p.x, p.y, cs() * (0.3 + 2.6 * k), color, 6 * (1 - k) + 0.5, 1 - k);
+      ring(p.x, p.y, cs() * (0.2 + 1.6 * k), '#ffe14d', 3 * (1 - k) + 0.5, 1 - k);
+      for (let i = 0; i < 24; i++) {
+        const ang = i * Math.PI / 12, len = cs() * (0.4 + 1.8 * Math.sqrt(k)) * (i % 3 ? 0.7 : 1.2);
+        line({ x: p.x + Math.cos(ang) * len * 0.4, y: p.y + Math.sin(ang) * len * 0.4 }, { x: p.x + Math.cos(ang) * len, y: p.y + Math.sin(ang) * len }, color, 1.5, (1 - k) * 0.8);
+      }
+    } });
+    emit(p.x, p.y, { n: 90, color: PAL(color), min: 120, max: 560, life: [0.4, 1] });
+    shake = Math.max(shake, 10);
+    return done(1000);
+  }
+
+  function singularity(p, color) { // Marshal: collapses into a black hole, then erupts
+    return new Promise(res => {
+      let popped = false;
+      for (let i = 0; i < 60; i++) {
+        const ang = rand(0, Math.PI * 2), R = cs() * rand(0.8, 1.6), T = 0.5;
+        pool.push({ x: p.x + Math.cos(ang) * R, y: p.y + Math.sin(ang) * R, vx: -Math.cos(ang) * R / T, vy: -Math.sin(ang) * R / T,
+          life: T, max: T * 1.4, size: 1.6, color: pick(PAL(color)), kind: 'spark', drag: 0, g: 0, rot: 0, vr: 0, delay: rand(0, 0.1) });
+      }
+      add({ dur: 1.5, draw() {
+        const t = this.t;
+        if (t < 0.55) {
+          const k = t / 0.55, R = cs() * (0.15 + 0.45 * Math.sin(k * Math.PI));
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'lighter';
+          ring(p.x, p.y, R * 1.1, '#b34dff', 3, 1);
+          ring(p.x, p.y, R * 1.35, color, 1.5, 0.6);
+        } else {
+          if (!popped) { popped = true; shake = Math.max(shake, 20); emit(p.x, p.y, { n: 120, color: [...PAL(color), '#b34dff'], min: 150, max: 700, life: [0.5, 1.2] }); }
+          const k = (t - 0.55) / 0.95;
+          glow(p.x, p.y, cs() * (0.6 + 2.5 * k), '#ffffff', (1 - k));
+          ring(p.x, p.y, cs() * (0.3 + 4 * k), '#b34dff', 5 * (1 - k) + 0.5, 1 - k);
+          ring(p.x, p.y, cs() * (0.2 + 3 * k), color, 3 * (1 - k) + 0.5, 1 - k);
+        }
+      } });
+      kick();
+      setTimeout(res, 1300);
+    });
+  }
+
+  // ---------- deflection ----------
+  // Hexagonal energy shield flaring around the defender where the shot lands.
+  function shield(p, from, color) {
+    const ang0 = Math.atan2(from.y - p.y, from.x - p.x);
+    const hit = { x: p.x + Math.cos(ang0) * cs() * 0.5, y: p.y + Math.sin(ang0) * cs() * 0.5 };
+    add({ dur: 0.75, draw() {
+      const k = this.t / 0.75, al = 1 - k, R = cs() * 0.5;
+      // hex lattice bubble
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+      for (let ring_ = 1; ring_ <= 2; ring_++) {
+        const r = R * ring_ / 2;
+        ctx.globalAlpha = al * (ring_ === 2 ? 0.95 : 0.45);
+        ctx.beginPath();
+        for (let i = 0; i <= 6; i++) { const a = i * Math.PI / 3 + k * 0.6; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke();
+      }
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + k * 0.6; ctx.globalAlpha = al * 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); ctx.stroke(); }
+      ctx.restore(); ctx.globalAlpha = 1;
+      glow(p.x, p.y, R * 1.1, color, al * 0.35);
+      // ripples spreading from the impact point
+      for (let i = 0; i < 3; i++) { const kk = k * 1.4 - i * 0.18; if (kk > 0 && kk < 1) ring(hit.x, hit.y, cs() * 0.6 * kk, '#ffffff', 1.5, (1 - kk) * 0.8); }
+      glow(hit.x, hit.y, cs() * 0.35 * al, '#ffffff', al);
+    } });
+    emit(hit.x, hit.y, { n: 26, color: [color, '#ffffff'], dir: ang0, spread: 1.2, min: 120, max: 420, life: [0.2, 0.5] });
+    shake = Math.max(shake, 4);
+  }
+  // The reflected shot races back along an arc to the attacker.
+  function ricochet(a, b, color) {
+    return new Promise(res => {
+      const travel = 0.2; let hit = false;
+      const mid = lerp(a, b, 0.5), d = dist(a, b), nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
+      const ctrl = { x: mid.x + nx * cs() * 0.6, y: mid.y + ny * cs() * 0.6 };
+      const at = k => ({ x: (1 - k) * (1 - k) * a.x + 2 * (1 - k) * k * ctrl.x + k * k * b.x, y: (1 - k) * (1 - k) * a.y + 2 * (1 - k) * k * ctrl.y + k * k * b.y });
+      add({ dur: travel + 0.3, draw() {
+        const t = this.t, k = Math.min(1, t / travel), al = t > travel ? 1 - (t - travel) / 0.3 : 1;
+        const pts = [];
+        for (let i = 0; i <= 16; i++) pts.push(at(Math.max(0, k - 0.45) + (k - Math.max(0, k - 0.45)) * i / 16));
+        glowPath(pts, color, cs() * 0.06, al);
+        const h = at(k);
+        glow(h.x, h.y, cs() * 0.22, '#ffffff', al);
+        if (k < 1 && Math.random() < 0.8) emit(h.x, h.y, { n: 1, color: [color, '#ffffff'], min: 20, max: 80, life: [0.15, 0.3] });
+        if (k >= 1 && !hit) { hit = true; res(); }
+      } });
+    });
+  }
+
+  // Every rank has its own signature weapon and its own death.
+  const ARSENAL = {
+    marshal:    { laser: 'orbital',   weapon: 'Orbital Lance',    boom: 'singularity', death: 'Singularity collapse', boomSize: 1.8 },
+    general:    { laser: 'rail',      weapon: 'Railgun',          boom: 'supernova',   death: 'Supernova',            boomSize: 1.5 },
+    colonel:    { laser: 'lightning', weapon: 'Arc Lightning',    boom: 'chain',       death: 'Chain detonation',     boomSize: 1.3 },
+    major:      { laser: 'plasma',    weapon: 'Plasma Cannon',    boom: 'vortex',      death: 'Vortex',               boomSize: 1.2 },
+    captain:    { laser: 'beam',      weapon: 'Pulse Beam',       boom: 'implode',     death: 'Implosion',            boomSize: 1.1 },
+    lieutenant: { laser: 'spread',    weapon: 'Scatter Blaster',  boom: 'nova',        death: 'Nova',                 boomSize: 1 },
+    sergeant:   { laser: 'twin',      weapon: 'Twin Lasers',      boom: 'shockwave',   death: 'Shockwave',            boomSize: 1 },
+    miner:      { laser: 'helix',     weapon: 'Helix Drill',      boom: 'shatter',     death: 'Shatter',              boomSize: 0.9 },
+    scout:      { laser: 'bolts',     weapon: 'Burst Repeater',   boom: 'burst',       death: 'Burst',                boomSize: 0.8 },
+    spy:        { laser: 'needle',    weapon: 'Silent Needle',    boom: 'disintegrate', death: 'Disintegration',      boomSize: 0.6 },
+    bomb:       { laser: null,        weapon: 'Detonation',       boom: 'fizzle',      death: 'Defused fizzle',       boomSize: 0.5 },
+    flag:       { laser: null,        weapon: '—',                boom: 'mega',        death: 'Mega-blast',           boomSize: 1.8 },
+  };
+
+  const LASERS = { beam, bolts, helix, rail, lightning, needle, twin, spread, plasma, orbital, cloaked };
+  const BOOMS = { burst, shockwave, shatter, implode, disintegrate, nova, vortex, chain, supernova, singularity, mega, fizzle };
 
   function laser(style, a, b, color) { return (LASERS[style] || beam)(a, b, color); }
-  function explode(style, p, color) { return (BOOMS[style] || { mega, fizzle }[style] || burst)(p, color); }
+  function explode(style, p, color) { return (BOOMS[style] || burst)(p, color); }
 
   function fireworks(seconds, colors) {
     const end = performance.now() + seconds * 1000;
@@ -443,7 +704,7 @@ const FX = (() => {
   return {
     init, resize, laser, explode, fireworks,
     shake: v => { shake = Math.max(shake, v); kick(); },
-    LASER_STYLES: Object.keys(LASERS), BOOM_STYLES: Object.keys(BOOMS), pick,
+    shield, ricochet, LASER_STYLES: Object.keys(LASERS), BOOM_STYLES: Object.keys(BOOMS), ARSENAL, pick,
   };
 })();
 
@@ -512,6 +773,29 @@ const Sound = (() => {
         case 'lightning':
           for (let i = 0; i < 5; i++) noise({ dur: 0.08, vol: 0.4, f0: 5000, f1: 1500, delay: i * 0.07 + Math.random() * 0.03, type: 'bandpass', q: 2 });
           break;
+        case 'needle':
+          tone({ type: 'sine', f0: 3200, f1: 1800, dur: 0.08, vol: 0.06 });
+          break;
+        case 'twin':
+          tone({ type: 'sawtooth', f0: 1500, f1: 200, dur: 0.4, vol: 0.1 });
+          tone({ type: 'sawtooth', f0: 1520, f1: 210, dur: 0.4, vol: 0.1, delay: 0.03 });
+          break;
+        case 'spread':
+          noise({ dur: 0.25, vol: 0.4, f0: 6000, f1: 600, type: 'bandpass', q: 0.8 });
+          tone({ type: 'square', f0: 700, f1: 120, dur: 0.2, vol: 0.12 });
+          break;
+        case 'plasma':
+          tone({ type: 'sine', f0: 120, f1: 520, dur: 0.25, vol: 0.2 });
+          tone({ type: 'triangle', f0: 520, f1: 90, dur: 0.45, vol: 0.18, delay: 0.25 });
+          break;
+        case 'orbital':
+          tone({ type: 'sine', f0: 400, f1: 1600, dur: 0.45, vol: 0.12 });
+          noise({ dur: 0.6, vol: 0.6, f0: 9000, f1: 200, delay: 0.45 });
+          tone({ type: 'sawtooth', f0: 220, f1: 30, dur: 0.6, vol: 0.25, delay: 0.45 });
+          break;
+        case 'cloaked':
+          noise({ dur: 0.45, vol: 0.25, f0: 2000, f1: 6000, type: 'bandpass', q: 3 });
+          break;
         default:
           tone({ type: 'sawtooth', f0: 1800, f1: 140, dur: 0.5, vol: 0.16 });
           tone({ type: 'square', f0: 900, f1: 90, dur: 0.45, vol: 0.06 });
@@ -525,6 +809,7 @@ const Sound = (() => {
     move(dash) { tone({ type: 'sine', f0: dash ? 300 : 420, f1: dash ? 1200 : 640, dur: dash ? 0.25 : 0.1, vol: 0.12 }); },
     tick() { tone({ type: 'triangle', f0: 1200, f1: 1600, dur: 0.05, vol: 0.08 }); },
     clash() { tone({ type: 'square', f0: 220, f1: 330, dur: 0.12, vol: 0.1 }); tone({ type: 'square', f0: 330, f1: 220, dur: 0.12, vol: 0.1, delay: 0.12 }); },
+    deflect() { tone({ type: 'triangle', f0: 2400, f1: 1300, dur: 0.35, vol: 0.14 }); tone({ type: 'sine', f0: 3100, f1: 2900, dur: 0.5, vol: 0.06 }); noise({ dur: 0.15, vol: 0.25, f0: 7000, f1: 3000, type: 'highpass' }); },
     pop() { noise({ dur: 0.25, vol: 0.18, f0: 4000, f1: 300 }); },
     win() { [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.3, vol: 0.18, delay: i * 0.12 })); },
     lose() { [392, 330, 262, 196].forEach((f, i) => tone({ type: 'sawtooth', f0: f, f1: f * 0.97, dur: 0.35, vol: 0.1, delay: i * 0.16 })); },

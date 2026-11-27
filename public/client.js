@@ -401,15 +401,41 @@
     showBanner(ev);
     await sleep(700);
 
+    const winType = attackerWins ? ev.attacker.type : ev.defender.type;
+    const loseType = attackerWins ? ev.defender.type : ev.attacker.type;
+    const kit = t => FX.ARSENAL[t] || FX.ARSENAL.scout;
+    const deathBoom = async (type, at) => {
+      const k = kit(type);
+      if (k.boom === 'fizzle') Sound.fizzle(); else Sound.boom(k.boomSize);
+      FX.shake(6 * k.boomSize);
+      await FX.explode(k.boom, at, colorFor(loseOwner));
+    };
+
     if (ev.bombed) {
       bannerResult('DETONATION');
       if (dEl) dEl.classList.add('detonate');
       await sleep(300);
       if (aEl) aEl.classList.add('vanish');
-      FX.explode('mega', A2, '#ff8a00'); Sound.boom(1.7); FX.shake(18);
-      await sleep(1000);
+      FX.explode('mega', A2, '#ff8a00'); FX.shake(18);
+      await deathBoom(loseType, A2); // the attacker still goes out its own way
+    } else if (!attackerWins) {
+      // Deflection: the attacker fires its own weapon, the stronger defender's shield
+      // bounces the shot straight back, and the attacker is destroyed by its own fire.
+      const style = kit(ev.attacker.type).laser;
+      bannerResult('DEFLECTED');
+      Sound.laser(style);
+      await Promise.race([FX.laser(style, A2, D, colorFor(ev.attacker.owner)), sleep(1500)]);
+      Sound.deflect();
+      FX.shield(D, A2, colorFor(ev.defender.owner));
+      if (dEl) dEl.classList.add('shielded');
+      await sleep(120);
+      await Promise.race([FX.ricochet(D, A2, colorFor(ev.attacker.owner)), sleep(800)]);
+      if (aEl) aEl.classList.add('vanish');
+      await deathBoom(loseType, A2);
+      if (dEl) dEl.classList.remove('shielded');
     } else {
-      const style = FX.pick(FX.LASER_STYLES);
+      // A concealed winner fires an unidentifiable shot so its weapon can't give its rank away.
+      const style = winType ? kit(winType).laser : 'cloaked';
       const src = attackerWins ? A2 : D, dst = attackerWins ? D : A2;
       Sound.laser(style);
       if (ev.defused) bannerResult('BOMB DEFUSED');
@@ -420,12 +446,7 @@
       await Promise.race([FX.laser(style, src, dst, colorFor(winOwner)), sleep(1500)]);
       const loser = attackerWins ? dEl : aEl;
       if (loser) loser.classList.add('vanish');
-      let boom = FX.pick(FX.BOOM_STYLES);
-      if (ev.defused) boom = 'fizzle';
-      if (ev.flag) boom = 'mega';
-      if (boom === 'fizzle') Sound.fizzle(); else Sound.boom(boom === 'mega' ? 1.6 : 1);
-      FX.shake(boom === 'mega' ? 16 : boom === 'implode' ? 4 : 7);
-      await FX.explode(boom, dst, colorFor(loseOwner));
+      await deathBoom(loseType, dst);
     }
     $('#banner').classList.add('hidden');
     const [text, cls] = describe(ev);
@@ -598,7 +619,8 @@
       miner: 'The only unit that can remove bombs.', spy: 'Defeats the Marshal when the Spy attacks.',
       bomb: 'Immovable. Destroys any attacker except a Miner.', flag: 'Immovable. Lose it and you lose the battle.',
     };
-    return `<tr><td>${P[t].label}</td><td>${P[t].name} ×${P[t].count}</td><td>${notes[t] || ''}</td></tr>`;
+    const k = FX.ARSENAL[t];
+    return `<tr><td>${P[t].label}</td><td>${P[t].name} ×${P[t].count}</td><td>${notes[t] || ''}</td><td class="arsenal">${k.weapon}<br><small>${k.death}</small></td></tr>`;
   }).join('');
 
   // ---------------- lobby ----------------
@@ -631,6 +653,12 @@
 
   // Debug hook for testing effects from the console: BFS.demo()
   window.BFS = {
+    rank(t) { const k = FX.ARSENAL[t]; this.demo(k.laser || 'beam', k.boom); },
+    deflect(t = 'captain') {
+      const a = centerOf($('#board').children[72]), b = centerOf($('#board').children[42]), k = FX.ARSENAL[t];
+      Sound.laser(k.laser);
+      FX.laser(k.laser, a, b, COLOR_ME).then(async () => { Sound.deflect(); FX.shield(b, a, COLOR_EN); await sleep(120); await FX.ricochet(b, a, COLOR_ME); Sound.boom(k.boomSize); FX.explode(k.boom, a, COLOR_ME); });
+    },
     demo(laser, boom) {
       const a = centerOf($('#board').children[72]), b = centerOf($('#board').children[42]);
       const l = laser || FX.pick(FX.LASER_STYLES);

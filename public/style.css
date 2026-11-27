@@ -187,6 +187,7 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 14px rgba(var(--cyan-rg
 .setup-mode .cell.zone-me .piece:hover { filter: brightness(1.35); }
 .piece.detonate { animation: detonate .25s ease-in infinite; }
 @keyframes detonate { 50% { box-shadow: 0 0 30px #ff8a00, inset 0 0 20px #ff8a00; border-color: #ff8a00; } }
+.piece.shielded { box-shadow: 0 0 22px rgba(var(--pcr), 1), inset 0 0 18px #fff8; filter: brightness(1.4); }
 .piece.vanish { opacity: 0 !important; transition: opacity .08s; }
 .piece.reveal-flash { animation: revealFlash .5s ease-out; }
 @keyframes revealFlash { 0% { filter: brightness(3); transform: scale(1.15); } 100% { filter: none; } }
@@ -268,6 +269,9 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 14px rgba(var(--cyan-rg
 .rules b { color: var(--cyan); }
 .ranks { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ranks td { padding: 3px 6px; border-bottom: 1px solid rgba(var(--cyan-rgb), .12); }
+.ranks th { font-family: var(--display); font-size: 10px; letter-spacing: .12em; color: var(--muted); text-align: left; padding: 3px 6px; font-weight: 500; }
+.ranks td.arsenal { color: var(--yellow); white-space: nowrap; }
+.ranks td.arsenal small { color: var(--mag); }
 .ranks td:first-child { font-family: var(--display); color: var(--cyan); width: 48px; text-align: center; }
 #toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
