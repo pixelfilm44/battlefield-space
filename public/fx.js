@@ -728,6 +728,7 @@ const Sound = (() => {
     return ac && !muted;
   }
   window.addEventListener('pointerdown', ensure);
+  window.addEventListener('touchend', ensure); // iOS only unlocks audio on touchend
   window.addEventListener('keydown', ensure);
 
   function tone({ type = 'sine', f0, f1 = f0, dur = 0.2, vol = 0.3, delay = 0 }) {

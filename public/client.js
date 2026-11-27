@@ -19,10 +19,19 @@
     ws: null, code: null, seat: null, view: null, pending: null,
     setup: null, setupSel: null, selected: null, targets: [],
     queue: [], busy: false, lastTurnSeen: null, overShown: false,
+    peek: new Map(), // enemy piece id -> { type, start }: rank briefly shown after it survives your attack
   };
 
   // Board coordinates <-> display coordinates (each player sees their own side at the bottom).
   const flip = (r, c) => (S.seat === 1 ? [9 - r, 9 - c] : [r, c]);
+  const PEEK_MS = 4000; // ~3 s fully visible, then a 1 s fade
+  function startPeek(id, type) {
+    S.peek.set(id, { type, start: Date.now() });
+    setTimeout(() => {
+      const pk = S.peek.get(id);
+      if (pk && Date.now() - pk.start >= PEEK_MS) { S.peek.delete(id); if (S.view) renderBoard(); }
+    }, PEEK_MS + 50);
+  }
   const colorFor = owner => (owner === S.seat ? COLOR_ME : COLOR_EN);
   const pieceName = t => (t ? `${P[t].name}${P[t].rank ? ' (' + P[t].label + ')' : ''}` : 'concealed unit');
 
@@ -167,6 +176,17 @@
     } else {
       el.classList.add('hidden-rank');
       el.innerHTML = '<span class="rk">◈</span>';
+      // Just survived one of our attacks: show its rank for a moment, then fade back to hidden.
+      const pk = p.id && S.peek.get(p.id);
+      if (pk && S.view.phase === 'play') {
+        const elapsed = Date.now() - pk.start;
+        if (elapsed < PEEK_MS) {
+          el.classList.add('peeking', 't-' + pk.type);
+          el.style.setProperty('--peek-delay', -elapsed + 'ms');
+          el.style.setProperty('--peek-ms', PEEK_MS + 'ms');
+          el.insertAdjacentHTML('beforeend', `<span class="peek-face"><span class="rk">${P[pk.type].label}</span><span class="nm">${P[pk.type].name}</span></span>`);
+        }
+      }
     }
     if (opts.ghost) el.classList.add('ghost');
     return el;
@@ -449,6 +469,8 @@
       await deathBoom(loseType, dst);
     }
     $('#banner').classList.add('hidden');
+    // An enemy defender that survived our attack (a stronger unit or a bomb) keeps its rank showing briefly.
+    if (!attackerWins && ev.attacker.owner === S.seat && ev.defender.type) startPeek(ev.defender.id, ev.defender.type);
     const [text, cls] = describe(ev);
     addLog(text, cls);
     const rect = aEl && aEl.getBoundingClientRect();

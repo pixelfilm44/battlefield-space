@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04010d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>BattleField Space</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,7 +73,7 @@
 
         <div id="setupPanel" class="card">
           <h3>Deployment</h3>
-          <p class="hint">Arrange your four rows any way you like. Drag units from the tray onto the board, or click a unit and then a square. Drag a unit back to the tray (or right-click it) to remove it.</p>
+          <p class="hint"><span class="mouse">Arrange your four rows any way you like. Drag units from the tray onto the board, or click a unit and then a square. Drag a unit back to the tray (or right-click it) to remove it.</span><span class="touch">Tap a unit in the tray, then tap squares to place it. Tap two placed units to swap them, or tap one and then the tray to remove it. You can also drag.</span></p>
           <div id="tray" class="forces tray"></div>
           <div class="btn-row">
             <button id="clearBtn" class="btn small" title="Move every unit back to the tray">Clear</button>
